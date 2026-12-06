@@ -4,7 +4,7 @@
   "description": "Wormlands - guerra subterranea de minhocas",
   "main": "main.js",
   "scripts": {
-    "build:www": "node build-www.js game/wormlands.html",
+    "build:www": "node build-www.js game",
     "start": "electron .",
     "pc:win": "electron-builder --win nsis portable",
     "android:sync": "npx cap sync android"

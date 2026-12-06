@@ -1,6 +1,16 @@
 // Monta a pasta www/ a partir do jogo original + controles de toque + PWA + fontes offline
 const fs=require('fs'),path=require('path');
-const SRC=process.argv[2]||'wormlands.html';
+// Aceita um arquivo OU uma pasta. Se for pasta (ex: game/), pega o .html com a MAIOR versão no nome:
+// wormlands_v3.html, v4_wormlands.html, wormlands 4.2.html, wormlands-v10.html... qualquer nome serve.
+function versao(n){return(n.match(/\d+/g)||['0']).map(Number)}
+function maior(a,b){const x=versao(a),y=versao(b);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
+let SRC=process.argv[2]||'game';
+if(fs.existsSync(SRC)&&fs.statSync(SRC).isDirectory()){
+  const htmls=fs.readdirSync(SRC).filter(f=>/\.html?$/i.test(f));
+  if(!htmls.length)throw new Error('nenhum .html dentro da pasta '+SRC);
+  htmls.sort(maior);SRC=path.join(SRC,htmls[htmls.length-1]);
+}
+console.log('usando o jogo:',SRC);
 const W=path.join(__dirname,'www');fs.mkdirSync(path.join(W,'fonts'),{recursive:true});
 let h=fs.readFileSync(SRC,'utf8');
 
