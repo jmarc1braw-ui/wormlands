@@ -1,0 +1,70 @@
+name: Gerar apps (Android + Windows + Web)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  android:
+    name: APK Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:www
+      - run: npx cap sync android
+      - name: Compilar APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Wormlands.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Wormlands-Android, path: Wormlands.apk }
+
+  windows:
+    name: Instalador Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:www
+      - run: npx electron-builder --win nsis portable --x64 --publish never
+      - name: Renomear
+        shell: bash
+        run: mv "dist/Wormlands Setup 1.0.0.exe" dist/Wormlands-Instalador.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wormlands-Windows
+          path: |
+            dist/Wormlands-Instalador.exe
+            dist/Wormlands-Portatil.exe
+
+  release:
+    name: Publicar downloads
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Wormlands v1.0.${{ github.run_number }}
+          body: |
+            📱 Wormlands.apk — instale no celular Android
+            💻 Wormlands-Instalador.exe — instala no Windows
+            💻 Wormlands-Portatil.exe — roda direto sem instalar
+          files: out/*
