@@ -1,0 +1,120 @@
+<!-- ===== CONTROLES DE TOQUE (app celular) ===== -->
+<style>
+#tc{position:fixed;inset:0;pointer-events:none;z-index:50;display:none;touch-action:none;font-family:'Rajdhani',system-ui,sans-serif}
+#tc.on{display:block}
+#tc .b{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(20,12,8,.42);border:2px solid rgba(255,179,71,.55);color:#ffe2bd;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;font-size:13px;letter-spacing:.5px;text-shadow:0 1px 2px #000;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#tc .b.dn{background:rgba(255,140,40,.55);border-color:#ffd08a;transform:scale(.94)}
+#tc .b.tg{background:rgba(120,200,90,.45);border-color:#a8f08a}
+#tc-joy{left:max(18px,env(safe-area-inset-left));bottom:22px;width:150px;height:150px;border-radius:50%;background:rgba(20,12,8,.30)!important;border:2px solid rgba(255,179,71,.35)!important}
+#tc-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:rgba(255,179,71,.55);border:2px solid #ffd08a;pointer-events:none}
+#tc-fire{right:max(26px,env(safe-area-inset-right));bottom:30px;width:92px;height:92px;font-size:16px!important}
+#tc-jump{right:calc(max(26px,env(safe-area-inset-right)) + 104px);bottom:22px;width:66px;height:66px}
+#tc-rope{right:calc(max(26px,env(safe-area-inset-right)) + 88px);bottom:100px;width:58px;height:58px}
+#tc-wpn{right:calc(max(26px,env(safe-area-inset-right)) + 14px);bottom:136px;width:58px;height:58px}
+#tc-run{right:calc(max(26px,env(safe-area-inset-right)) + 160px);bottom:96px;width:54px;height:54px}
+#tc-aim{right:max(14px,env(safe-area-inset-right));top:118px;width:52px;height:52px;font-size:11px!important}
+#tc-race{right:calc(max(26px,env(safe-area-inset-right)) + 212px);bottom:28px;width:54px;height:54px;font-size:11px!important}
+#tc-zoom{left:50%;transform:translateX(-50%);top:8px;display:flex;gap:6px;pointer-events:none;position:absolute}
+#tc-pause{border-radius:10px!important;font-size:16px!important}
+#tc-zoom .b{position:static;width:40px;height:40px;border-radius:10px;font-size:20px}
+#tc-rot{position:fixed;inset:0;z-index:9999;background:#120a06;color:#ffb347;display:none;align-items:center;justify-content:center;flex-direction:column;font:700 22px 'Rajdhani',sans-serif;text-align:center;gap:14px}
+#tc-rot div{font-size:64px;animation:tcr 1.6s ease-in-out infinite}
+@keyframes tcr{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (pointer:coarse) and (orientation:portrait){#tc-rot.need{display:flex}}
+@media (pointer:coarse){canvas#c{touch-action:none}.scr{overflow-y:auto!important;-webkit-overflow-scrolling:touch}}
+@media (pointer:coarse) and (max-height:520px){.logo h1{font-size:30px!important}.side{padding:10px 14px!important}.card{padding:12px 14px!important;margin-bottom:10px!important}}
+</style>
+<div id="tc">
+ <div id="tc-joy" class="b"><div id="tc-knob"></div></div>
+ <div id="tc-fire" class="b">ATIRAR</div>
+ <div id="tc-jump" class="b">PULAR</div>
+ <div id="tc-rope" class="b">GANCHO</div>
+ <div id="tc-wpn" class="b">ARMA<br>⟳</div>
+ <div id="tc-run" class="b">BOLA</div>
+ <div id="tc-race" class="b">CORRIDA</div>
+ <div id="tc-aim" class="b">TOQUE<br>ATIRA</div>
+ <div id="tc-zoom"><div class="b" data-k="Minus">−</div><div class="b" data-k="Equal">+</div><div id="tc-pause" class="b">II</div></div>
+</div>
+<div id="tc-rot"><div>📱</div>Gire o celular para jogar deitado</div>
+<script>
+(function(){
+ const TOUCH=window.__TOUCH;
+ if(!TOUCH)return;
+ const tc=document.getElementById('tc'),rot=document.getElementById('tc-rot'),canvas=document.getElementById('c');
+ // ---- helpers que imitam teclado e mouse (o jogo continua igual) ----
+ const held={};
+ function key(code,down){
+  if(down&&held[code])return; if(!down&&!held[code])return;
+  held[code]=down;
+  window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true}));
+ }
+ function tapKey(code){key(code,true);setTimeout(()=>key(code,false),60)}
+ function mMove(x,y){window.dispatchEvent(new MouseEvent('mousemove',{clientX:x,clientY:y,bubbles:true}))}
+ let firing=0;
+ function fire(down){
+  if(down&&!firing){firing=1;canvas.dispatchEvent(new MouseEvent('mousedown',{button:0,bubbles:true,cancelable:true}))}
+  else if(!down&&firing){firing=0;window.dispatchEvent(new MouseEvent('mouseup',{button:0,bubbles:true}))}
+ }
+ function releaseAll(){for(const k in held)if(held[k])key(k,false);fire(false);joyReset()}
+
+ // ---- botão genérico (multitoque) ----
+ function btn(id,onDown,onUp){
+  const el=document.getElementById(id);let tid=null;
+  el.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(tid!==null)return;tid=e.changedTouches[0].identifier;el.classList.add('dn');onDown&&onDown()},{passive:false});
+  const end=e=>{for(const t of e.changedTouches)if(t.identifier===tid){e.preventDefault();tid=null;el.classList.remove('dn');onUp&&onUp()}};
+  el.addEventListener('touchend',end,{passive:false});el.addEventListener('touchcancel',end,{passive:false});
+  return el;
+ }
+ btn('tc-fire',()=>fire(true),()=>fire(false));
+ btn('tc-jump',()=>key('Space',true),()=>key('Space',false));
+ btn('tc-rope',()=>tapKey('KeyE'));
+ btn('tc-wpn',()=>tapKey('KeyQ'));
+ btn('tc-run',()=>{key('ShiftLeft',true)},()=>key('ShiftLeft',false));
+ btn('tc-pause',()=>{releaseAll();tapKey('Escape')});
+ btn('tc-race',()=>tapKey('KeyC'));
+ document.querySelectorAll('#tc-zoom .b[data-k]').forEach(b=>{b.addEventListener('touchstart',e=>{e.preventDefault();b.classList.add('dn');tapKey(b.dataset.k)},{passive:false});b.addEventListener('touchend',e=>{e.preventDefault();b.classList.remove('dn')},{passive:false})});
+ // modo de mira: tocar na tela mira E atira (como o mouse) / só mira
+ let aimFires=true;try{aimFires=localStorage.getItem('wl_touchfire')!=='0'}catch(e){}
+ const aimB=document.getElementById('tc-aim');
+ function aimLbl(){aimB.innerHTML=aimFires?'TOQUE<br>ATIRA':'SÓ<br>MIRA';aimB.classList.toggle('tg',!aimFires)}aimLbl();
+ aimB.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();aimFires=!aimFires;try{localStorage.setItem('wl_touchfire',aimFires?'1':'0')}catch(_){}aimLbl()},{passive:false});
+
+ // ---- joystick (andar / pular / descer) ----
+ const joy=document.getElementById('tc-joy'),knob=document.getElementById('tc-knob');let jid=null,jc=null;
+ function joyReset(){jid=null;knob.style.transform='';key('KeyA',false);key('KeyD',false);key('KeyW',false);key('KeyS',false)}
+ function joyMove(t){
+  const R=60;let dx=t.clientX-jc.x,dy=t.clientY-jc.y;const d=Math.hypot(dx,dy);if(d>R){dx*=R/d;dy*=R/d}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  const nx=dx/R,ny=dy/R;
+  key('KeyA',nx<-.32);key('KeyD',nx>.32);key('KeyW',ny<-.6);key('KeyS',ny>.6);
+ }
+ joy.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(jid!==null)return;const t=e.changedTouches[0];jid=t.identifier;const r=joy.getBoundingClientRect();jc={x:r.left+r.width/2,y:r.top+r.height/2};joyMove(t)},{passive:false});
+ joy.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===jid)joyMove(t)},{passive:false});
+ const jend=e=>{for(const t of e.changedTouches)if(t.identifier===jid){e.preventDefault();joyReset()}};
+ joy.addEventListener('touchend',jend,{passive:false});joy.addEventListener('touchcancel',jend,{passive:false});
+
+ // ---- mirar tocando na tela ----
+ let aid=null;
+ canvas.addEventListener('touchstart',e=>{
+  if(typeof state!=='undefined'&&state!=='play')return;
+  e.preventDefault();if(aid!==null)return;const t=e.changedTouches[0];aid=t.identifier;mMove(t.clientX,t.clientY);if(aimFires)fire(true);
+ },{passive:false});
+ canvas.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===aid)mMove(t.clientX,t.clientY)},{passive:false});
+ const aend=e=>{for(const t of e.changedTouches)if(t.identifier===aid){e.preventDefault();aid=null;if(aimFires)fire(false)}};
+ canvas.addEventListener('touchend',aend,{passive:false});canvas.addEventListener('touchcancel',aend,{passive:false});
+
+ // ---- mostra os controles só durante a partida ----
+ let was=false;
+ (function tick(){
+  let st='menu';try{st=state}catch(e){}
+  const on=st==='play';
+  if(on!==was){tc.classList.toggle('on',on);if(!on)releaseAll();was=on}
+  rot.classList.toggle('need',on||st==='pause');
+  requestAnimationFrame(tick);
+ })();
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll()});
+ // trocar a dica de teclado por dica de toque
+ document.documentElement.classList.add('touch');
+})();
+</script>
+<!-- ===== FIM CONTROLES DE TOQUE ===== -->
