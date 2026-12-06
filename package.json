@@ -1,0 +1,60 @@
+{
+  "name": "wormlands",
+  "version": "1.0.0",
+  "description": "Wormlands - guerra subterranea de minhocas",
+  "main": "main.js",
+  "scripts": {
+    "build:www": "node build-www.js game/wormlands.html",
+    "start": "electron .",
+    "pc:win": "electron-builder --win nsis portable",
+    "android:sync": "npx cap sync android"
+  },
+  "author": "Jmarcos",
+  "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@electron/packager": "^20.3.1",
+    "@fontsource/black-ops-one": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "resedit": "^2.0.3"
+  },
+  "productName": "Wormlands",
+  "build": {
+    "appId": "com.jmarcos.wormlands",
+    "productName": "Wormlands",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "www/**",
+      "build/icon-512.png",
+      "!build/afterPack.js"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Wormlands"
+    },
+    "portable": {
+      "artifactName": "Wormlands-Portatil.exe"
+    },
+    "linux": {
+      "icon": "build/icon-512.png",
+      "target": [
+        "AppImage"
+      ]
+    },
+    "afterPack": "build/afterPack.js"
+  }
+}

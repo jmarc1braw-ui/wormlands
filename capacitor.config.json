@@ -1,0 +1,6 @@
+{
+  "appId": "com.jmarcos.wormlands",
+  "appName": "Wormlands",
+  "webDir": "www",
+  "android": { "backgroundColor": "#000000", "allowMixedContent": false }
+}
